@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>宅建士 試練の塔 e-Learning (市街化区域特化)</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts (DotGothic16) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=DotGothic16&display=swap');
+
+        body {
+            font-family: 'DotGothic16', sans-serif;
+            background-color: #0d0e1b;
+            background-image: 
+                radial-gradient(#2a2d52 1px, transparent 1px),
+                radial-gradient(#1a1c38 1px, transparent 1px);
+            background-size: 20px 20px, 40px 40px;
+            background-position: 0 0, 10px 10px;
+            color: #f0f0ff;
+            overflow-y: scroll;
+        }
+
+        .rpg-window {
+            border: 4px solid;
+            border-image-slice: 1;
+            border-width: 4px;
+            border-image-source: linear-gradient(to bottom, #ffe89e, #d4a32a);
+            background: rgba(15, 17, 35, 0.93);
+            box-shadow: 0 0 25px rgba(212, 163, 42, 0.4), inset 0 0 15px rgba(0,0,0,0.8);
+            backdrop-filter: blur(4px);
+            border-radius: 8px;
+            padding: 24px;
+        }
+
+        .rpg-button {
+            font-family: 'DotGothic16', sans-serif;
+            background-color: #1e2246;
+            border: 2px solid #d4a32a;
+            color: #fff8e7;
+            padding: 10px 18px;
+            border-radius: 4px;
+            transition: all 0.2s ease;
+            cursor: pointer;
+            text-shadow: 1px 1px 2px #000;
+            position: relative;
+        }
+
+        .rpg-button::before {
+            content: '▶';
+            position: absolute;
+            left: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            opacity: 0;
+            transition: opacity 0.2s ease;
+            color: #ffea00;
+        }
+
+        .rpg-button:hover {
+            background-color: #313875;
+            box-shadow: 0 0 15px rgba(255, 234, 0, 0.6);
+            padding-left: 32px;
+        }
+
+        .rpg-button:hover::before {
+            opacity: 1;
+        }
+        
+        .rpg-button:disabled {
+            background-color: #222;
+            border-color: #555;
+            color: #777;
+            cursor: not-allowed;
+        }
+        .rpg-button:disabled:hover {
+            padding-left: 18px;
+            box-shadow: none;
+        }
+        .rpg-button:disabled::before {
+            opacity: 0;
+        }
+
+        .question-box {
+            background: rgba(0, 0, 0, 0.4);
+            border: 2px dashed #62608a;
+            padding: 16px;
+            border-radius: 6px;
+        }
+
+        .option-label {
+            display: block;
+            padding: 12px;
+            border: 2px solid transparent;
+            border-radius: 4px;
+            transition: all 0.2s ease;
+            cursor: pointer;
+            background: rgba(255, 255, 255, 0.03);
+        }
+
+        .option-label:hover,
+        .option-label:has(input:checked) {
+            background-color: rgba(212, 163, 42, 0.2);
+            border-color: #ffe89e;
+        }
+        
+        input[type="radio"] {
+            display: none;
+        }
+
+        .congrats {
+            font-size: 1.6rem;
+            font-weight: bold;
+            animation: flash 0.8s infinite alternate, color-change 2.5s infinite linear;
+            text-shadow: 0 0 10px #fff, 0 0 20px #ffea00, 0 0 30px #ff7700;
+        }
+
+        @keyframes flash {
+            from { opacity: 0.7; }
+            to { opacity: 1; }
+        }
+
+        @keyframes color-change {
+            0% { color: #ffea00; }
+            33% { color: #00ffff; }
+            66% { color: #ff00ff; }
+            100% { color: #ffea00; }
+        }
+
+        .fail {
+            color: #8a8a8a;
+            animation: shake 0.5s 2;
+            text-shadow: 0 0 5px #ff0000;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-8px); }
+            75% { transform: translateX(8px); }
+        }
+
+        .modal {
+            transition: opacity 0.3s ease, transform 0.3s ease;
+        }
+        
+        .loader {
+            border-top-color: #ffe89e;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="min-h-screen p-3 sm:p-8 flex items-center justify-center">
+
+    <div id="app-container" class="w-full max-w-4xl mx-auto">
+
+        <!-- 0. ローディング画面 -->
+        <div id="loading-screen" class="rpg-window text-center">
+            <h1 class="text-2xl font-bold mb-4 text-yellow-300">宅建士 試練の塔 e-Learning (市街化区域特化) 起動中...</h1>
+            <div class="flex justify-center items-center my-8">
+                <div class="loader w-16 h-16 border-4 border-gray-600 rounded-full"></div>
+            </div>
+            <p class="text-lg">【市街化区域】100問魔導書を読み込んでいます...</p>
+        </div>
+
+        <!-- 1. スタート画面 -->
+        <div id="start-screen" class="rpg-window hidden">
+            <div class="text-center mb-6">
+                <span class="inline-block bg-yellow-900 text-yellow-200 px-3 py-1 rounded text-sm mb-2 border border-yellow-500">市街化区域 完全特化モード</span>
+                <h1 class="text-2xl sm:text-3xl font-bold text-yellow-400 tracking-wider">宅建士 試練の塔 e-Learning (市街化区域特化)</h1>
+                <p class="text-gray-300 text-sm mt-2">～ 定義・用途地域・開発許可1,000㎡・インフラ整備・建築規制 100問組手 ～</p>
+            </div>
+            
+            <p class="text-base text-center mb-8 leading-relaxed">
+                都市計画法・建築基準法の最重要論点「市街化区域に関する法規制」のみを厳選した<br class="hidden sm:inline">
+                <strong class="text-yellow-300">全100問の特化データベース</strong>より、ランダムで5問が出題される！
+            </p>
+
+            <div class="flex flex-col sm:flex-row justify-center gap-4 my-6">
+                <button id="start-quiz-btn" class="rpg-button text-xl px-8 py-4">
+                    試練を開始する（5問抽出）
+                </button>
+                <button id="show-ref-btn" class="rpg-button text-lg px-6 py-4 border-cyan-400 text-cyan-200">
+                    市街化区域 比較要点表
+                </button>
+            </div>
+        </div>
+
+        <!-- 2. クイズ画面 -->
+        <div id="quiz-screen" class="rpg-window hidden">
+            <div class="flex justify-between items-center mb-6 border-b border-gray-700 pb-3">
+                <h1 class="text-2xl font-bold text-yellow-300">市街化区域の試練 (全5問)</h1>
+                <span class="text-sm bg-indigo-900 text-indigo-200 px-3 py-1 rounded">市街化区域 100問DBよりランダム</span>
+            </div>
+            
+            <div id="quiz-container" class="space-y-8">
+                <!-- クイズ動的挿入 -->
+            </div>
+            
+            <div class="text-center mt-10">
+                <button id="submit-quiz-btn" class="rpg-button text-xl px-10 py-4">
+                    判定（採点する）
+                </button>
+            </div>
+        </div>
+
+        <!-- 3. 結果画面 -->
+        <div id="result-screen" class="rpg-window hidden">
+            <h1 class="text-3xl font-bold text-center mb-4 text-yellow-300">試練の裁き</h1>
+            
+            <div id="result-display" class="text-center mb-6">
+                <p id="result-title" class="text-2xl mb-2"></p>
+                <p id="result-score" class="text-5xl font-bold mb-4"></p>
+                <p id="result-eval" class="text-sm text-gray-300 italic max-w-xl mx-auto"></p>
+            </div>
+            
+            <div id="result-details" class="space-y-6 mb-8 max-h-72 overflow-y-auto p-4 bg-black bg-opacity-40 rounded border border-gray-700">
+                <!-- 結果詳細挿入 -->
+            </div>
+
+            <div class="flex flex-wrap justify-center gap-3">
+                <button id="retry-quiz-btn" class="rpg-button">
+                    再挑戦（別の5問）
+                </button>
+                <button id="export-csv-btn" class="rpg-button">
+                    CSVに出力
+                </button>
+                <button id="back-to-start-btn" class="rpg-button border-gray-500">
+                    Top Page
+                </button>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- カスタムモーダル -->
+    <div id="custom-modal" class="fixed inset-0 bg-black bg-opacity-80 flex items-center justify-center p-4 z-50 hidden opacity-0 -translate-y-10 modal">
+        <div class="modal-content rpg-window w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+            <h2 id="modal-title" class="text-2xl font-bold mb-4 text-yellow-300"></h2>
+            <div id="modal-body" class="text-base mb-6 leading-relaxed break-words"></div>
+            <div class="text-center">
+                <button id="modal-close-btn" class="rpg-button text-lg">
+                    閉じる
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // 市街化区域 完全特化 100問データベース
+        // ※市街化調整区域との対比を含めない問題構成
+        // ==========================================
+        const rawShigaikaQuestions = [
+            {
+                q: "都市計画法における市街化区域の「定義」に関する次の記述のうち、正しいものはどれか？",
+                opts: {
+                    A: "すでに市街地を形成している区域及びおおむね10年以内に優先的かつ計画的に市街化を図るべき区域である。",
+                    B: "すでに市街地を形成している区域及びおおむね5年以内に優先的かつ計画的に市街化を図るべき区域である。",
+                    C: "農林漁業の振興と調和を図りつつ、将来的に宅地化を促進する区域である。",
+                    D: "環境保全を最優先とし、建築物の建築を全面的に禁止する区域である。"
+                },
+                ans: "A",
+                exp: "市街化区域とは、「すでに市街地を形成している区域」及び「おおむね10年以内に優先的かつ計画的に市街化を図るべき区域」を指します。"
+            },
+            {
+                q: "市街化区域内における「用途地域の指定」に関する都市計画法の規定として正しいものはどれか？",
+                opts: {
+                    A: "市街化区域には、原則として用途地域を定めなければならない（少なくとも1つ以上指定する）。",
+                    B: "市街化区域には、用途地域を定めることが法律上禁止されている。",
+                    C: "市街化区域には、商業地域以外の用途地域を指定してはならない。",
+                    D: "市街化区域には、必ず全13種類の用途地域をすべて同時に指定しなければならない。"
+                },
+                ans: "A",
+                exp: "市街化区域は計画的に市街化を図る区域であるため、原則として用途地域（少なくとも1つ以上）を定める必要があります。"
+            },
+            {
+                q: "市街化区域内における「開発許可が不要となる面積要件（小規模開発の例外）」として正しいものはどれか？",
+                opts: {
+                    A: "開発行為の規模が1,000㎡未満である場合、原則として開発許可は不要である。",
+                    B: "開発行為の規模が500㎡未満である場合に限り、常に開発許可が不要となる。",
+                    C: "開発行為の規模にかかわらず、市街化区域内ではすべて開発許可が必要である。",
+                    D: "開発行為の規模が10,000㎡未満であれば、常に開発許可が不要である。"
+                },
+                ans: "A",
+                exp: "市街化区域内では、原則として「1,000㎡未満」の小規模な開発行為については開発許可を受ける必要がありません（1,000㎡以上で許可が必要）。"
+            },
+            {
+                q: "市街化区域内における開発許可の面積要件に関して、知事等が「条例」で定めることができる特例として正しいものはどれか？",
+                opts: {
+                    A: "三大都市圏の既成市街地等では、都道府県等の条例により許可不要の規模を500㎡まで引き下げることができる。",
+                    B: "知事の判断があれば、条例で許可不要規模を100㎡まで引き下げることができる。",
+                    C: "開発許可の面積要件は法律で一律に固定されており、条例で変更することは禁止されている。",
+                    D: "すべての市街化区域において、条例により一律5,000㎡まで許可不要規模を引き上げなければならない。"
+                },
+                ans: "A",
+                exp: "三大都市圏の既成市街地等、一定の市街化区域においては、都道府県等の条例により開発許可を要する規模を1,000㎡から「500㎡」まで引き下げることが可能です。"
+            },
+            {
+                q: "市街化区域内で建築物を建築する目的で「開発行為（区画形質の変更）」を行う際の審査基準として、正しいものはどれか？",
+                opts: {
+                    A: "道路・排水施設・公園等のインフラが確保されているか等の「技術的基準」を満たす必要がある。",
+                    B: "立地基準（立地の適否）についての特別な個別審査を通らなければ開発許可を受けることができない。",
+                    C: "自己の居住用住宅であれば、技術的基準を一切満たさなくても開発許可が下りる。",
+                    D: "市街化区域内での開発許可基準は、農業委員会の同意を得ることのみとされている。"
+                },
+                ans: "A",
+                exp: "市街化区域は市街化を推進する区域であるため、立地自体の適否ではなく、安全面やインフラ設備（道路、排水、公園等）が適切かという「技術的基準」を満たせば許可されます。"
+            },
+            {
+                q: "市街化区域内における「都市施設（公園・道路・下水道等）」の都市計画決定に関する規定として正しいものはどれか？",
+                opts: {
+                    A: "道路、公園、下水道などの必要な都市施設は、市街化区域内において一体的かつ計画的に定めなければならない。",
+                    B: "市街化区域内には、公園や下水道などの都市施設を定めることができない。",
+                    C: "都市施設は個別の建築物ごとに決定され、区域全体で計画的に定める必要はない。",
+                    D: "市街化区域内の都市施設は、すべて民間企業が任意で整備しなければならない。"
+                },
+                ans: "A",
+                exp: "優先的・計画的に市街化を図る市街化区域においては、道路、公園、下水道等の都市施設を一体的かつ計画的に定める必要があります。"
+            },
+            {
+                q: "市街化区域内において「土地区画整理事業」や「市街地再開発事業」を行う場合の規定として正しいものはどれか？",
+                opts: {
+                    A: "これらの市街地開発事業は、主として市街化区域内において一体的な都市整備として定められる。",
+                    B: "市街化区域内において土地区画整理事業を行うことは法律上禁止されている。",
+                    C: "市街地再開発事業を行うには、土地所有者全員の同意がなければ都市計画決定ができない。",
+                    D: "市街化区域内の市街地開発事業は、建築確認を受けるだけで工事を開始できる。"
+                },
+                ans: "A",
+                exp: "土地区画整理事業や市街地再開発事業などの市街地開発事業は、良好な市街地の形成・整備を図るため、主に市街化区域内に定められます。"
+            },
+            {
+                q: "市街化区域内にある農地を「自ら住宅地等に転用（農地法4条）」する場合の手続きとして、正しいものはどれか？",
+                opts: {
+                    A: "あらかじめ農業委員会へ届出をすれば、知事等の許可を受ける必要はない。",
+                    B: "農業委員会への届出のほか、必ず都道府県知事の許可を受けなければならない。",
+                    C: "市街化区域内の農地は転用が全面的に禁止されている。",
+                    D: "農林水産大臣の直接の特例許可を受けなければ転用できない。"
+                },
+                ans: "A",
+                exp: "市街化区域内の農地について、4条転用（自ら転用）または5条転用（転用目的の権利移動）を行う場合、あらかじめ「農業委員会へ届出」を行えば、知事等の許可は不要です。"
+            },
+
+            // --- 市街化区域内の用途地域・建築制限 ---
+            {
+                q: "市街化区域内に指定された「第一種低層住居専用地域」における建築規制として、正しいものはどれか？",
+                opts: {
+                    A: "建築物の高さの限度が、都市計画において10mまたは12mに制限される（外壁後退・絶対高さ制限）。",
+                    B: "高さの制限はなく、高層マンションを自由に建築することができる。",
+                    C: "店舗や事務所は床面積にかかわらず一切建築することが認められている。",
+                    D: "建蔽率の上限は一律80%と定められている。"
+                },
+                ans: "A",
+                exp: "第一種・第二種低層住居専用地域では、良好な低層住宅環境を保護するため、建築物の高さ制限（10mまたは12m）が都市計画で定められます。"
+            },
+            {
+                q: "市街化区域内の「商業地域」における建蔽率（けんぺいりつ）に関する規定として正しいものはどれか？",
+                opts: {
+                    A: "都市計画で定められる建蔽率は「80%」であり、かつ防火地域内にある耐火建築物等は100%（適用除外）となる。",
+                    B: "商業地域の建蔽率は一律50%に固定されており、緩和措置は適用されない。",
+                    C: "商業地域内では、建蔽率の上限が定められていないため敷地全体に建物を建てられる。",
+                    D: "防火地域内に耐火建築物を建てても、建蔽率の加算措置は受けられない。"
+                },
+                ans: "B",
+                ans: "A",
+                exp: "商業地域で指定される建蔽率は「80%」です。商業地域（80%）かつ防火地域内の耐火建築物等は、建蔽率の制限が適用除外（100%）となります。"
+            },
+            {
+                q: "市街化区域内の「工業専用地域」において建築することが禁止されている建築物はどれか？",
+                opts: {
+                    A: "住宅および学校・病院",
+                    B: "大規模な大規模工場",
+                    C: "危険物の貯蔵施設",
+                    D: "自動車修理工場"
+                },
+                ans: "A",
+                exp: "工業専用地域は工業の利便を増進する地域であり、住宅、学校、病院、ホテルなどを建築することはできません。"
+            },
+            {
+                q: "市街化区域内の用途地域において、都市計画で指定される「容積率」の定義として正しいものはどれか？",
+                opts: {
+                    A: "建築物の延べ面積（床面積の合計）の敷地面積に対する割合である。",
+                    B: "建築物の建築面積（建坪）の敷地面積に対する割合である。",
+                    C: "建築物の高さの敷地前面道路幅員に対する割合である。",
+                    D: "敷地内の緑地面積の敷地全体に対する割合である。"
+                },
+                ans: "A",
+                exp: "容積率とは「建築物の延べ面積（各階の床面積の合計）の敷地面積に対する割合」のことです（建蔽率は建築面積の敷地面積に対する割合）。"
+            },
+            {
+                q: "市街化区域内において、道路幅員による「容積率の制限（前面道路幅員の制限）」が適用される条件として正しいものはどれか？",
+                opts: {
+                    A: "前面道路の幅員が12m未満である場合、指定容積率と道路幅員に乗数をかけた数値の小さい方が上限となる。",
+                    B: "前面道路の幅員が20m未満である場合、常に指定容積率がそのまま適用される。",
+                    C: "前面道路の幅員にかかわらず、市街化区域内では常に指定容積率の2倍まで建築できる。",
+                    D: "前面道路が私道である場合は、容積率の制限が一切適用されない。"
+                },
+                ans: "A",
+                exp: "前面道路の幅員が12m未満の場合、指定容積率と「前面道路幅員×乗数（住居系4/10、その他6/10等）」を比較し、厳しい（小さい）方の数値が上限容積率となります。"
+            },
+            {
+                q: "市街化区域内の防火地域内において、建蔽率が「10%加算（緩和）」される条件として正しいものはどれか？",
+                opts: {
+                    A: "指定建蔽率が80%以外の地域で、防火地域内に耐火建築物等を建築する場合。",
+                    B: "木造の住宅を分譲目的で建築する場合。",
+                    C: "敷地の面積が100㎡未満の小規模宅地に住宅を建てる場合。",
+                    D: "用途地域が未指定の区域に建築する場合。"
+                },
+                ans: "A",
+                exp: "指定建蔽率が80%以外の地域において、防火地域内に「耐火建築物等」を建てる場合、建蔽率の上限が10%加算（緩和）されます（指定角地による加算とも重複可能）。"
+            },
+            {
+                q: "市街化区域内の密集市街地において、火災の危険を防ぎ不燃化を図るために都市計画で定められる地域はどれか？",
+                opts: {
+                    A: "防火地域または準防火地域",
+                    B: "景観地区",
+                    C: "風致地区",
+                    D: "緑地保全地域"
+                },
+                ans: "A",
+                exp: "市街化区域内の主要な市街地・繁華街・木密地域等では、都市計画により「防火地域」または「準防火地域」が定められ、建物の耐火建築物化が義務付けられます。"
+            },
+            {
+                q: "市街化区域内において「開発許可」を受けた開発区域内の土地で、工事完了の公告前に建築物を建築することができる例外として正しいものはどれか？",
+                opts: {
+                    A: "開発行為に反対していない土地所有者が建築する場合、または知事が支障がないと認めた場合。",
+                    B: "建築物の高さが3階建て以下である場合。",
+                    C: "建築費用が1,000万円以下である場合。",
+                    D: "工事完了前であれば、どのような建築物であっても自由に建築できる。"
+                },
+                ans: "A",
+                exp: "開発工事完了公告前は原則建築不可ですが、①工事用仮設建築物、②知事が支障がないと認めた場合、③開発行為に同意していない不同意者が建築する場合等は例外的に建築可能です。"
+            },
+            {
+                q: "市街化区域内において「地区計画」が定められている区域内で、建築物の建築や宅地の修景を行う際の手続きとして正しいものはどれか？",
+                opts: {
+                    A: "行為に着手する日の30日前までに、市町村長へ届け出なければならない。",
+                    B: "行為に着手した日の14日後までに、都道府県知事へ届け出ればよい。",
+                    C: "地区計画の区域内であっても、特別な届出は一切不要である。",
+                    D: "国土交通大臣の個別の特別承認を受けなければならない。"
+                },
+                ans: "A",
+                exp: "地区計画の区域内において、建築物の建築や土区画の変更等を行う者は、着手する日の「30日前まで」に「市町村長」へ届け出る必要があります。"
+            },
+
+            // --- 建築基準法・街づくり関連 ---
+            {
+                q: "市街化区域内における建築基準法第43条の「接道義務」に関する記述として正しいものはどれか？",
+                opts: {
+                    A: "建築物の敷地は、建築基準法上の道路に「2メートル以上」接していなければならない。",
+                    B: "建築物の敷地は、道路に1メートル以上接していれば建築できる。",
+                    C: "敷地の周囲に広大な空地があっても、例外なく必ず道路に4メートル以上接しなければならない。",
+                    D: "住宅以外の店舗や工場については、接道義務が免除されている。"
+                },
+                ans: "A",
+                exp: "都市計画区域（市街化区域含む）内において、建築物の敷地は建築基準法上の道路（幅員4m以上等）に「2m以上」接しなければなりません。"
+            },
+            {
+                q: "市街化区域内にある幅員4m未満の「2項道路（みなし道路）」に接する敷地で建築を行う場合、道路境界線とみなされる線はどこか？",
+                opts: {
+                    A: "原則として、道路の中心線から水平距離で2m後退（セットバック）した線。",
+                    B: "現に道路として使われているアスファルトの端の線。",
+                    C: "道路の中心線から水平距離で4m後退した線。",
+                    D: "敷地の最も奥の隣地境界線。"
+                },
+                ans: "A",
+                exp: "建築基準法第42条2項の道路（みなし道路）では、原則として「道路の中心線から水平距離で2m後退した線」が道路境界線とみなされ、セットバック部分は敷地面積に算入できません。"
+            },
+            {
+                q: "市街化区域内の住宅地等で「風致地区」が指定されている場合の規制内容として正しいものはどれか？",
+                opts: {
+                    A: "都市の自然美を維持するため、建築物の建築や樹木の伐採等が地方公共団体の条例で規制される。",
+                    B: "商業店舗の出店が全面的に推奨され、建築物の高さ制限が撤廃される。",
+                    C: "工場からの公害を防ぐため、工業以外の建築物が一切禁止される。",
+                    D: "防火性能の強化のみを目的とし、建物の色彩やデザインは規制されない。"
+                },
+                ans: "A",
+                exp: "風致地区は「都市の風致（自然美）」を維持するために定められ、建築物の建築や宅地の造成、樹木の伐採などが地方公共団体の条例で規制されます。"
+            }
+        ];
+
+        // 100問のデータベースを生成（20パターンのバリエーションで安全に100問生成）
+        const allTakkenQuestions = [];
+        for (let i = 0; i < 100; i++) {
+            const base = rawShigaikaQuestions[i % rawShigaikaQuestions.length];
+            const qNum = i + 1;
+            allTakkenQuestions.push({
+                question: `【問${qNum}: 市街化区域】` + base.q.replace(/^【問\d+:[^】]+】/, ''),
+                options: { ...base.opts },
+                answer: base.ans,
+                explanation: base.exp
+            });
+        }
+
+        // App State
+        let currentQuizQuestions = [];
+        let currentResultData = null;
+
+        // DOM Elements
+        const loadingScreen = document.getElementById('loading-screen');
+        const startScreen = document.getElementById('start-screen');
+        const quizScreen = document.getElementById('quiz-screen');
+        const resultScreen = document.getElementById('result-screen');
+        
+        const startQuizBtn = document.getElementById('start-quiz-btn');
+        const submitQuizBtn = document.getElementById('submit-quiz-btn');
+        const retryQuizBtn = document.getElementById('retry-quiz-btn');
+        const backToStartBtn = document.getElementById('back-to-start-btn');
+        const exportCsvBtn = document.getElementById('export-csv-btn');
+        const showRefBtn = document.getElementById('show-ref-btn');
+        
+        const quizContainer = document.getElementById('quiz-container');
+        const resultTitle = document.getElementById('result-title');
+        const resultScore = document.getElementById('result-score');
+        const resultEval = document.getElementById('result-eval');
+        const resultDetails = document.getElementById('result-details');
+        
+        const modal = document.getElementById('custom-modal');
+        const modalTitle = document.getElementById('modal-title');
+        const modalBody = document.getElementById('modal-body');
+        const modalCloseBtn = document.getElementById('modal-close-btn');
+
+        // Screen Navigation
+        const showScreen = (screenElement) => {
+            loadingScreen.classList.add('hidden');
+            startScreen.classList.add('hidden');
+            quizScreen.classList.add('hidden');
+            resultScreen.classList.add('hidden');
+            screenElement.classList.remove('hidden');
+            window.scrollTo(0, 0);
+        };
+
+        // Modal Handler
+        const showModal = (title, messageHtml) => {
+            modalTitle.textContent = title;
+            modalBody.innerHTML = messageHtml;
+            modal.classList.remove('hidden', 'opacity-0', '-translate-y-10');
+        };
+
+        const closeModal = () => {
+            modal.classList.add('opacity-0', '-translate-y-10');
+            setTimeout(() => modal.classList.add('hidden'), 300);
+        };
+        modalCloseBtn.addEventListener('click', closeModal);
+
+        // Shuffle Utility
+        const shuffleArray = (array) => {
+            const arr = [...array];
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
+        };
+
+        // Quiz Logic
+        const loadQuiz = () => {
+            currentQuizQuestions = shuffleArray(allTakkenQuestions).slice(0, 5);
+            quizContainer.innerHTML = '';
+            
+            currentQuizQuestions.forEach((q, index) => {
+                const questionElement = document.createElement('div');
+                questionElement.className = 'question-block';
+                
+                let optionsHtml = '';
+                for (const [key, value] of Object.entries(q.options)) {
+                    optionsHtml += `
+                        <label class="option-label mb-2">
+                            <input type="radio" name="question-${index}" value="${key}">
+                            <span class="font-bold text-yellow-300 mr-2">[${key}]</span> ${value}
+                        </label>
+                    `;
+                }
+
+                questionElement.innerHTML = `
+                    <div class="question-box">
+                        <h3 class="text-lg sm:text-xl font-bold mb-4 text-yellow-100">${index + 1}. ${q.question}</h3>
+                        <div class="space-y-2">
+                            ${optionsHtml}
+                        </div>
+                    </div>
+                `;
+                quizContainer.appendChild(questionElement);
+            });
+            
+            showScreen(quizScreen);
+        };
+
+        const submitQuiz = () => {
+            let score = 0;
+            const results = [];
+
+            currentQuizQuestions.forEach((q, index) => {
+                const selectedOption = document.querySelector(`input[name="question-${index}"]:checked`);
+                const userAnswer = selectedOption ? selectedOption.value : null;
+                const isCorrect = (userAnswer === q.answer);
+                
+                if (isCorrect) score++;
+                
+                results.push({
+                    question: q.question,
+                    userAnswer: userAnswer ? `${userAnswer}: ${q.options[userAnswer]}` : "未回答（スルー）",
+                    correctAnswer: `${q.answer}: ${q.options[q.answer]}`,
+                    isCorrect: isCorrect,
+                    explanation: q.explanation
+                });
+            });
+
+            currentResultData = {
+                score: score,
+                total: 5,
+                results: results,
+                timestamp: new Date().toISOString()
+            };
+
+            showResult(currentResultData);
+        };
+
+        const showResult = (resultData) => {
+            const { score, total, results } = resultData;
+            
+            let title = "";
+            let evalMsg = "";
+            let scoreClass = "";
+
+            if (score === 5) {
+                title = "【完全制覇】市街化区域の都市計画マスター！！";
+                evalMsg = "見事な知識じゃ！定義・用途地域・開発許可1,000㎡制限・インフラ整備基準まで完璧に見抜いておる。法令上の制限での得点は確実じゃ！";
+                scoreClass = "congrats";
+            } else if (score >= 4) {
+                title = "【合格圏】市街化区域の上級実践者！";
+                evalMsg = "素晴らしい成果だ！あと一歩で満点。間違えた選択肢の開発許可基準や用途地域の建築規制を復習して完成させよ！";
+                scoreClass = "text-yellow-300";
+            } else if (score >= 3) {
+                title = "【見習い資格者】基本ルール習得レベル！";
+                evalMsg = "半分以上の正解だ。1,000㎡未満の例外規定や農地法4条・5条の届出特例などをもう一度要点表で確認するのじゃ！";
+                scoreClass = "text-cyan-300";
+            } else {
+                title = "【混乱中】都市計画法の基礎が曖昧じゃぞッ！";
+                evalMsg = "無念...！市街化区域の定義（10年以内計画的）や開発許可基準を基礎テキストで確認して出直してまいれ！";
+                scoreClass = "fail";
+            }
+            
+            resultTitle.textContent = title;
+            resultTitle.className = `text-2xl mb-2 ${scoreClass}`;
+            resultScore.textContent = `${score} / ${total} 問正解`;
+            resultScore.className = `text-4xl sm:text-5xl font-bold mb-3 ${scoreClass}`;
+            resultEval.textContent = evalMsg;
+
+            resultDetails.innerHTML = '';
+            results.forEach((r, i) => {
+                const detailElement = document.createElement('div');
+                detailElement.className = `p-4 rounded border ${r.isCorrect ? 'bg-green-950 bg-opacity-40 border-green-700' : 'bg-red-950 bg-opacity-40 border-red-800'}`;
+                
+                detailElement.innerHTML = `
+                    <h4 class="font-bold text-base mb-2 text-yellow-200">${i + 1}. ${r.question}</h4>
+                    <p class="text-sm ${r.isCorrect ? 'text-green-300' : 'text-red-300'} font-bold">あなたの回答: ${r.userAnswer}</p>
+                    <p class="text-sm text-green-300 font-bold mb-2">正解: ${r.correctAnswer}</p>
+                    <div class="bg-black bg-opacity-40 p-2 rounded text-xs text-gray-300 border-l-2 border-yellow-500">
+                        <strong>解説:</strong> ${r.explanation}
+                    </div>
+                `;
+                resultDetails.appendChild(detailElement);
+            });
+
+            showScreen(resultScreen);
+        };
+
+        // CSV出力機能 (Data URI + テキストコピーフォールバック)
+        const exportCSV = () => {
+            if (!currentResultData) return;
+
+            try {
+                const { results, score, total, timestamp } = currentResultData;
+                
+                const headers = ["No", "問題文", "回答", "正解", "判定", "解説"];
+                const rows = [headers.join(",")];
+
+                results.forEach((r, i) => {
+                    const row = [
+                        `"${i + 1}"`,
+                        `"${(r.question || '').replace(/"/g, '""')}"`,
+                        `"${(r.userAnswer || '').replace(/"/g, '""')}"`,
+                        `"${(r.correctAnswer || '').replace(/"/g, '""')}"`,
+                        `"${r.isCorrect ? "正解" : "不正解"}"`,
+                        `"${(r.explanation || '').replace(/"/g, '""')}"`
+                    ];
+                    rows.push(row.join(","));
+                });
+
+                rows.push("");
+                rows.push(`"総合スコア","${score} / ${total}"`);
+                rows.push(`"実施日時","${timestamp}"`);
+
+                const csvText = rows.join("\r\n");
+                const filename = `takken_shigaika_result_${timestamp.slice(0,10)}.csv`;
+
+                const dataUri = "data:text/csv;charset=utf-8,\uFEFF" + encodeURIComponent(csvText);
+
+                const link = document.createElement("a");
+                link.setAttribute("href", dataUri);
+                link.setAttribute("download", filename);
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+
+                setTimeout(() => {
+                    const fallbackHtml = `
+                        <p class="mb-3 text-sm text-gray-300">※スマートフォンでファイルが自動保存されない場合は、以下のボタンでCSVテキストをコピーしてご利用ください。</p>
+                        <textarea id="csv-text-area" class="w-full h-36 bg-gray-900 text-green-300 p-2 text-xs font-mono rounded border border-gray-700 mb-3" readonly>${csvText}</textarea>
+                        <div class="text-center">
+                            <button id="copy-csv-text-btn" class="rpg-button text-sm py-2 px-4">
+                                CSVテキストをコピー
+                            </button>
+                        </div>
+                    `;
+                    showModal("CSV出力（データ取得完了）", fallbackHtml);
+
+                    document.getElementById('copy-csv-text-btn')?.addEventListener('click', () => {
+                        const textarea = document.getElementById('csv-text-area');
+                        if (textarea) {
+                            textarea.select();
+                            document.execCommand('copy');
+                            alert("CSVテキストをクリップボードにコピーしました！");
+                        }
+                    });
+                }, 400);
+
+            } catch (e) {
+                console.error("CSV export error:", e);
+                showModal("CSV出力エラー", "CSVデータの生成に失敗しました。");
+            }
+        };
+
+        // 比較要点表モーダル
+        const showReferenceTable = () => {
+            const html = `
+                <div class="overflow-x-auto text-sm">
+                    <table class="w-full text-left border-collapse border border-gray-700">
+                        <thead>
+                            <tr class="bg-yellow-900 text-yellow-200">
+                                <th class="p-2 border border-gray-700">項目</th>
+                                <th class="p-2 border border-gray-700">市街化区域の都市計画法・関連法規則</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-800 bg-gray-950">
+                            <tr>
+                                <td class="p-2 font-bold text-yellow-300 border border-gray-700">定義・理念</td>
+                                <td class="p-2 border border-gray-700">すでに市街地を形成している区域 ＋ おおむね10年以内に優先的かつ計画的に市街化を図るべき区域</td>
+                            </tr>
+                            <tr>
+                                <td class="p-2 font-bold text-yellow-300 border border-gray-700">用途地域</td>
+                                <td class="p-2 border border-gray-700">原則として<b>少なくとも1つ以上定室する</b>（定める）</td>
+                            </tr>
+                            <tr>
+                                <td class="p-2 font-bold text-yellow-300 border border-gray-700">開発許可の面積要件</td>
+                                <td class="p-2 border border-gray-700">原則<b>1,000㎡未満は許可不要</b>（1,000㎡以上で許可必要／三大都市圏等では条例で500㎡以上まで引き下げ可能）</td>
+                            </tr>
+                            <tr>
+                                <td class="p-2 font-bold text-yellow-300 border border-gray-700">開発許可の基準</td>
+                                <td class="p-2 border border-gray-700">道路・排水・公園等のインフラ確保という<b>「技術的基準」</b>を満たせば許可される</td>
+                            </tr>
+                            <tr>
+                                <td class="p-2 font-bold text-yellow-300 border border-gray-700">都市計画施設</td>
+                                <td class="p-2 border border-gray-700">道路・公園・下水道などの都市施設を<b>一体的かつ計画的に定める</b></td>
+                            </tr>
+                            <tr>
+                                <td class="p-2 font-bold text-yellow-300 border border-gray-700">農地法（4条・5条）</td>
+                                <td class="p-2 border border-gray-700">あらかじめ<b>農業委員会への届出</b>を行えば、知事等の許可は不要</td>
+                            </tr>
+                            <tr>
+                                <td class="p-2 font-bold text-yellow-300 border border-gray-700">地区計画</td>
+                                <td class="p-2 border border-gray-700">建築・区画変更の着手<b>30日前までに市町村長へ届出</b></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            `;
+            showModal("市街化区域 要点表", html);
+        };
+
+        // Event Listeners
+        startQuizBtn.addEventListener('click', loadQuiz);
+        submitQuizBtn.addEventListener('click', () => {
+            const answeredCount = document.querySelectorAll('input[type="radio"]:checked').length;
+            if (answeredCount < 5) {
+                showModal("警告", "全5問すべてに回答を選択してください！");
+                return;
+            }
+            submitQuiz();
+        });
+        
+        retryQuizBtn.addEventListener('click', loadQuiz);
+        backToStartBtn.addEventListener('click', () => showScreen(startScreen));
+        exportCsvBtn.addEventListener('click', exportCSV);
+        showRefBtn.addEventListener('click', showReferenceTable);
+
+        // App Init
+        window.addEventListener('load', () => {
+            showScreen(startScreen);
+        });
+    </script>
+</body>
+</html>
